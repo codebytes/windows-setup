@@ -40,11 +40,11 @@ The DSC configuration (`codebytes.dev.dsc.yml`) sets up everything in one pass:
 | **Terminal & Shell** | Windows Terminal, PowerShell 7, Oh My Posh |
 | **WSL** | WSL + Ubuntu 24.04 (then run [`wsl/setup-ubuntu.sh`](wsl/setup-ubuntu.sh) inside it) |
 | **AI / Local Models** | Foundry Local, Ollama, LM Studio, llama.cpp |
-| **Dev Tools** | UniGetUI, LINQPad 8, Azure CLI, Azure Developer CLI, Aspire CLI, Kusto Explorer |
+| **Dev Tools** | UniGetUI, LINQPad 8, Azure CLI, Azure Developer CLI, Aspire CLI, Bicep, kubectl, Helm, k9s, Terraform, jq, yq, Kusto Explorer |
 | **Daily Apps** | Google Chrome, PowerToys |
 | **Windows Settings** | Show file extensions, hide taskbar widgets |
 | **Security** | PUA protection, disable autoplay/autorun/delivery optimization |
-| **Personalization** | Dev Drive on D:, Oh My Posh theme, Cascadia Code, Fira Code and Meslo Nerd Fonts, PowerShell profile |
+| **Personalization** | Dev Drive on D:, Oh My Posh theme, Fira Code (Windows Terminal default), Cascadia Code and Meslo Nerd Fonts, PowerShell profile |
 
 ## How It Works
 
@@ -88,7 +88,7 @@ wsl -d Ubuntu-24.04 -- bash -c "curl -fsSL https://raw.githubusercontent.com/cod
 | **Base** | build-essential, cmake, ninja, git, git-lfs, ripgrep, fd, fzf, jq, tmux, systemd enabled |
 | **Git & GitHub** | GitHub CLI, Git Credential Manager shared with Windows |
 | **Runtimes & SDKs** | .NET 10 and 11 (in `~/.dotnet`), Node.js LTS (fnm), uv, Python 3.15 (via uv), Go, Rust (rustup) |
-| **Azure** | Azure CLI, Azure Developer CLI, Aspire CLI |
+| **Cloud & Kubernetes** | Azure CLI, Azure Developer CLI, Aspire CLI, Bicep, kubectl, Helm, k9s, Terraform, yq |
 | **Containers** | Podman, plus NVIDIA Container Toolkit and a CDI spec when a GPU is visible |
 | **AI** | Hugging Face CLI; CUDA toolkit with `--with-cuda` |
 | **Shell** | Oh My Posh with the same `codebytes.omp.json` theme |
@@ -120,7 +120,7 @@ Notes:
 The same configuration runs on x64 and Arm64. WinGet picks the native Arm64 installer when one exists. These packages only have x64 installers and run under Prism emulation on Arm64:
 
 - **LINQPad 8** (LINQPad 9 has an Arm64-capable build)
-- **Azure CLI** and **Azure Developer CLI** (both have native Arm64 builds in the WSL setup)
+- **Azure CLI**, **Azure Developer CLI** and **Terraform** (all native Arm64 in the WSL setup)
 
 Kusto Explorer installs through ClickOnce rather than WinGet and hasn't been tested on Arm64.
 
@@ -205,7 +205,9 @@ Get-AppxPackage | Select-Object Name | Sort-Object Name
 
 The DSC configuration creates a 50 GB [Dev Drive](https://learn.microsoft.com/en-us/windows/dev-drive/) on **D:** using ReFS. This is a performance-optimized volume for developer workloads.
 
-- If D: already exists, the Dev Drive step is skipped (non-destructive)
+- The volume is labeled **Dev Drive** and mounted as **D:**; a scheduled task re-mounts it at startup
+- If the VHDX already exists, re-running just mounts it again on D:
+- If D: is already used by another drive, the step is skipped with a warning and nothing is changed
 - `clone-repos.ps1` clones to `D:\github` when available, otherwise falls back to `~/source/repos`
 
 ## FAQ

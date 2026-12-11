@@ -238,6 +238,56 @@ fi
 step "Installing Podman"
 apt_install podman uidmap slirp4netns
 
+# ── Cloud and Kubernetes CLIs ──────────────────────────────────────────
+case "$ARCH" in
+  x86_64)  k_arch="amd64"; bicep_arch="x64" ;;
+  aarch64) k_arch="arm64"; bicep_arch="arm64" ;;
+  *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;
+esac
+
+step "Installing kubectl"
+kube_latest="$(curl -fsSL https://dl.k8s.io/release/stable.txt)"
+if has kubectl && [ "$(kubectl version --client -o json 2>/dev/null | jq -r .clientVersion.gitVersion)" = "$kube_latest" ]; then
+  skip "kubectl $kube_latest"
+else
+  curl -fsSLo "$HOME/.local/bin/kubectl" "https://dl.k8s.io/release/${kube_latest}/bin/linux/${k_arch}/kubectl"
+  chmod +x "$HOME/.local/bin/kubectl"
+fi
+
+step "Installing Helm"
+if has helm; then
+  skip "helm $(helm version --short 2>/dev/null)"
+else
+  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
+fi
+
+step "Installing k9s"
+if has k9s; then
+  skip "k9s already installed"
+else
+  k9s_deb="$(mktemp --suffix=.deb)"
+  curl -fsSL "https://github.com/derailed/k9s/releases/latest/download/k9s_linux_${k_arch}.deb" -o "$k9s_deb"
+  sudo apt-get install -y "$k9s_deb"
+  rm -f "$k9s_deb"
+fi
+
+step "Installing Terraform"
+if ! dpkg -s terraform >/dev/null 2>&1; then
+  wget -qO- https://apt.releases.hashicorp.com/gpg \
+    | sudo gpg --dearmor --yes -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" \
+    | sudo tee /etc/apt/sources.list.d/hashicorp.list >/dev/null
+  sudo apt-get update
+fi
+apt_install terraform
+
+# Ubuntu's yq package is a different tool, so use the mikefarah/yq release
+step "Installing yq and Bicep CLI"
+curl -fsSLo "$HOME/.local/bin/yq" "https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${k_arch}"
+chmod +x "$HOME/.local/bin/yq"
+curl -fsSLo "$HOME/.local/bin/bicep" "https://github.com/Azure/bicep/releases/latest/download/bicep-linux-${bicep_arch}"
+chmod +x "$HOME/.local/bin/bicep"
+
 # ── Oh My Posh (same theme as Windows) ─────────────────────────────────
 step "Installing Oh My Posh"
 if has oh-my-posh; then
@@ -367,6 +417,11 @@ show "python${PYTHON_VERSION}" --version
 show az version --query '"azure-cli"' -o tsv
 show azd version
 show podman --version
+show kubectl version --client
+show helm version --short
+show terraform version
+show yq --version
+show bicep --version
 [ -x "$HOME/.aspire/bin/aspire" ] && printf '  %-12s %s\n' aspire "$("$HOME/.aspire/bin/aspire" --version 2>/dev/null | head -1)"
 if [ "$GPU_OK" = true ]; then
   printf '  %-12s %s\n' gpu "$(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader | head -1)"

@@ -8,9 +8,10 @@ properties:
   resources:
 
 # ─────────────────────────────────────────────
-# Dev Drive (50 GB VHDX at C:\Users\Public\devdrive.vhdx, mounted as D:)
+# Dev Drive (50 GB VHDX at C:\Users\Public\devdrive.vhdx, mounted as D: with label "Dev Drive")
 # Uses a VHD so no physical partition changes are needed.
-# Skipped entirely if D: already exists.
+# If the VHDX already exists it is re-mounted. If D: is taken by another
+# drive, the step is skipped with a warning and nothing is changed.
 # ─────────────────────────────────────────────
     - resource: PSDscResources/Script
       id: DevDrive
@@ -21,19 +22,32 @@ properties:
         GetScript: |
           @{ Result = Test-Path 'D:\' }
         TestScript: |
-          # Skip if D: is already available
-          return (Test-Path 'D:\')
+          # Done if D: exists. Warn (and leave it alone) if D: is some other drive.
+          $vol = Get-Volume -DriveLetter D -ErrorAction SilentlyContinue
+          if ($vol -and $vol.FileSystemLabel -ne 'Dev Drive') {
+            Write-Warning "D: is already used by '$($vol.FileSystemLabel)' ($($vol.FileSystem)). Skipping Dev Drive setup; free up D: and re-run to create it."
+          }
+          return [bool]$vol
         SetScript: |
           $vhdDir = 'C:\Users\Public'
           $vhdPath = Join-Path $vhdDir 'devdrive.vhdx'
           $sizeBytes = 50GB
 
-          Write-Host "Creating Dev Drive VHDX at $vhdPath..."
-          $vhd = New-VHD -Path $vhdPath -Dynamic -SizeBytes $sizeBytes
-          $disk = $vhd | Mount-VHD -Passthru
-          $init = $disk | Initialize-Disk -Passthru
-          $part = $init | New-Partition -DriveLetter D -UseMaximumSize
-          $part | Format-Volume -DevDrive -FileSystem ReFS -NewFileSystemLabel 'Dev Drive' -Confirm:$false -Force
+          if (Test-Path $vhdPath) {
+            # Re-run before the auto-mount task ran: just mount the existing Dev Drive
+            Write-Host "Mounting existing Dev Drive VHDX at $vhdPath..."
+            Mount-VHD -Path $vhdPath -ErrorAction SilentlyContinue
+            $disk = Get-VHD -Path $vhdPath | Get-Disk
+            $part = $disk | Get-Partition | Where-Object { $_.Type -ne 'Reserved' } | Select-Object -First 1
+            if ($part.DriveLetter -ne 'D') { $part | Set-Partition -NewDriveLetter D }
+          } else {
+            Write-Host "Creating Dev Drive VHDX at $vhdPath..."
+            $vhd = New-VHD -Path $vhdPath -Dynamic -SizeBytes $sizeBytes
+            $disk = $vhd | Mount-VHD -Passthru
+            $init = $disk | Initialize-Disk -Passthru
+            $part = $init | New-Partition -DriveLetter D -UseMaximumSize
+            $part | Format-Volume -DevDrive -FileSystem ReFS -NewFileSystemLabel 'Dev Drive' -Confirm:$false -Force
+          }
 
           # Auto-mount on boot via Task Scheduler
           $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -Command `"Mount-VHD -Path '$vhdPath'`""
@@ -350,6 +364,70 @@ properties:
         id: Microsoft.Aspire
         source: winget
 
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: bicep
+      directives:
+        description: Install Bicep CLI
+        allowPrerelease: true
+      settings:
+        id: Microsoft.Bicep
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: kubectl
+      directives:
+        description: Install kubectl
+        allowPrerelease: true
+      settings:
+        id: Kubernetes.kubectl
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: helm
+      directives:
+        description: Install Helm
+        allowPrerelease: true
+      settings:
+        id: Helm.Helm
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: k9s
+      directives:
+        description: Install k9s
+        allowPrerelease: true
+      settings:
+        id: Derailed.k9s
+        source: winget
+
+    # x64 only on WinGet; runs under emulation on Arm64 (native Arm64 in the WSL setup).
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: terraform
+      directives:
+        description: Install Terraform
+        allowPrerelease: true
+      settings:
+        id: Hashicorp.Terraform
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: jq
+      directives:
+        description: Install jq
+        allowPrerelease: true
+      settings:
+        id: jqlang.jq
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: yq
+      directives:
+        description: Install yq
+        allowPrerelease: true
+      settings:
+        id: MikeFarah.yq
+        source: winget
+
     - resource: PSDscResources/Script
       id: kustoexplorer
       directives:
@@ -613,8 +691,9 @@ properties:
               }
             }
 
-            # Install CascadiaCode Nerd Font
+            # Install Nerd Fonts (FiraCode is the Windows Terminal default)
             & oh-my-posh font install CascadiaCode
+            & oh-my-posh font install FiraCode
 
             # Configure Windows Terminal to use the font
             $wtSettingsPath = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
@@ -623,7 +702,7 @@ properties:
               if (-not $settings.profiles.defaults) {
                 $settings.profiles | Add-Member -NotePropertyName "defaults" -NotePropertyValue @{} -Force
               }
-              $settings.profiles.defaults | Add-Member -NotePropertyName "font" -NotePropertyValue @{ face = "CaskaydiaCove NF" } -Force
+              $settings.profiles.defaults | Add-Member -NotePropertyName "font" -NotePropertyValue @{ face = "FiraCode Nerd Font" } -Force
               $settings | ConvertTo-Json -Depth 10 | Set-Content $wtSettingsPath
             }
           } catch {
