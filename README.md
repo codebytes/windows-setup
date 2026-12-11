@@ -41,7 +41,7 @@ The DSC configuration (`codebytes.dev.dsc.yml`) sets up everything in one pass:
 | **WSL** | WSL + Ubuntu 24.04 (then run [`wsl/setup-ubuntu.sh`](wsl/setup-ubuntu.sh) inside it) |
 | **AI / Local Models** | Foundry Local, Ollama, LM Studio, llama.cpp |
 | **Dev Tools** | UniGetUI, LINQPad 8, Azure CLI, Azure Developer CLI, Aspire CLI, Bicep, kubectl, Helm, k9s, Terraform, jq, yq, Kusto Explorer |
-| **Daily Apps** | Google Chrome, PowerToys |
+| **Daily Apps** | Google Chrome, Mozilla Firefox, PowerToys |
 | **Windows Settings** | Show file extensions, hide taskbar widgets |
 | **Security** | PUA protection, disable autoplay/autorun/delivery optimization |
 | **Personalization** | Dev Drive on D:, Oh My Posh theme, Fira Code (Windows Terminal default), Cascadia Code and Meslo Nerd Fonts, PowerShell profile |
