@@ -58,9 +58,14 @@ catch {
     Write-Warning "Module approach failed: $($_.Exception.Message)"
     Write-Host "  Attempting manual WinGet installation..." -ForegroundColor Yellow
 
+    # Pick the right dependency packages for this CPU (x64 or Arm64)
+    $cpu = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    $arch = if ($cpu -eq 'ARM64') { 'arm64' } else { 'x64' }
+    Write-Host "  Detected architecture: $arch"
+
     $downloads = @(
-        @{ File = 'Microsoft.VCLibs.x64.14.00.Desktop.appx'; Uri = 'https://aka.ms/Microsoft.VCLibs.x64.14.00.Desktop.appx' },
-        @{ File = 'Microsoft.UI.Xaml.2.8.x64.appx';          Uri = 'https://github.com/microsoft/microsoft-ui-xaml/releases/download/v2.8.6/Microsoft.UI.Xaml.2.8.x64.appx' },
+        @{ File = "Microsoft.VCLibs.$arch.14.00.Desktop.appx"; Uri = "https://aka.ms/Microsoft.VCLibs.$arch.14.00.Desktop.appx" },
+        @{ File = "Microsoft.UI.Xaml.2.8.$arch.appx";          Uri = "https://github.com/microsoft/microsoft-ui-xaml/releases/download/v2.8.6/Microsoft.UI.Xaml.2.8.$arch.appx" },
         @{ File = 'Microsoft.DesktopAppInstaller.msixbundle'; Uri = 'https://aka.ms/getwinget' }
     )
 
@@ -113,6 +118,8 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  1. Run: gh auth login" -ForegroundColor Yellow
 Write-Host "  2. Then run: .\clone-repos.ps1" -ForegroundColor Yellow
 Write-Host "  3. Restart your computer" -ForegroundColor Yellow
+Write-Host "  4. Set up Ubuntu in WSL (after the restart):" -ForegroundColor Yellow
+Write-Host "     wsl -d Ubuntu-24.04 -- bash -c `"curl -fsSL https://raw.githubusercontent.com/codebytes/windows-setup/main/wsl/setup-ubuntu.sh | bash`"" -ForegroundColor Yellow
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Press any key to exit..." -ForegroundColor Gray

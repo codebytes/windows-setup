@@ -18,6 +18,8 @@ This repository uses **WinGet DSC** (Desired State Configuration) for automated 
 ├── codebytes.dev.dsc.yml     # Declarative DSC config (packages, settings, scripts)
 ├── codebytes.omp.json        # Oh My Posh prompt theme
 ├── clone-repos.ps1           # Clone personal GitHub repos via gh CLI
+├── wsl/
+│   └── setup-ubuntu.sh       # WSL Ubuntu setup (bash, runs inside WSL; validate with bash -n)
 ├── .vsconfig                 # Visual Studio workload/component selection
 └── README.md
 ```

@@ -34,13 +34,13 @@ The DSC configuration (`codebytes.dev.dsc.yml`) sets up everything in one pass:
 | Category | What's included |
 |---|---|
 | **Git & GitHub** | Git, GitHub CLI, GitHub Desktop, GitHub Copilot CLI |
-| **Editors** | VS Code, Visual Studio Enterprise (with [.vsconfig](.vsconfig) workloads) |
-| **Runtimes & SDKs** | .NET 8, .NET 9, .NET 10, Python 3.12, Node.js |
-| **Containers** | Docker Desktop |
+| **Editors** | VS Code, Visual Studio Enterprise (with [.vsconfig](.vsconfig) workloads, including the C++ build tools Rust needs) |
+| **Runtimes & SDKs** | .NET 8, .NET 9, .NET 10, .NET 11, Python 3.15, uv, Node.js, Go, Rust (rustup) |
+| **Containers** | Podman, Podman Desktop |
 | **Terminal & Shell** | Windows Terminal, PowerShell 7, Oh My Posh |
-| **WSL** | WSL + Ubuntu 24.04 |
-| **AI / Local Models** | Foundry Local, Ollama |
-| **Dev Tools** | UniGetUI, LINQPad 8, Azure CLI, Azure Developer CLI, Kusto Explorer |
+| **WSL** | WSL + Ubuntu 24.04 (then run [`wsl/setup-ubuntu.sh`](wsl/setup-ubuntu.sh) inside it) |
+| **AI / Local Models** | Foundry Local, Ollama, LM Studio, llama.cpp |
+| **Dev Tools** | UniGetUI, LINQPad 8, Azure CLI, Azure Developer CLI, Aspire CLI, Kusto Explorer |
 | **Daily Apps** | Google Chrome, PowerToys |
 | **Windows Settings** | Show file extensions, hide taskbar widgets |
 | **Security** | PUA protection, disable autoplay/autorun/delivery optimization |
@@ -74,7 +74,67 @@ gh auth login
 
 # 3. Restart to finish WSL, Visual Studio, and other pending installs
 Restart-Computer
+
+# 4. Set up Ubuntu in WSL (see below)
+wsl -d Ubuntu-24.04 -- bash -c "curl -fsSL https://raw.githubusercontent.com/codebytes/windows-setup/main/wsl/setup-ubuntu.sh | bash"
 ```
+
+## WSL Ubuntu Setup
+
+[`wsl/setup-ubuntu.sh`](wsl/setup-ubuntu.sh) sets up the Ubuntu distro for general and local AI development. It works on x64 and Arm64 and is safe to re-run.
+
+| Category | What's included |
+|---|---|
+| **Base** | build-essential, cmake, ninja, git, git-lfs, ripgrep, fd, fzf, jq, tmux, systemd enabled |
+| **Git & GitHub** | GitHub CLI, Git Credential Manager shared with Windows |
+| **Runtimes & SDKs** | .NET 10 and 11 (in `~/.dotnet`), Node.js LTS (fnm), uv, Python 3.15 (via uv), Go, Rust (rustup) |
+| **Azure** | Azure CLI, Azure Developer CLI, Aspire CLI |
+| **Containers** | Podman, plus NVIDIA Container Toolkit and a CDI spec when a GPU is visible |
+| **AI** | Hugging Face CLI; CUDA toolkit with `--with-cuda` |
+| **Shell** | Oh My Posh with the same `codebytes.omp.json` theme |
+
+```bash
+# From a clone, inside Ubuntu
+./wsl/setup-ubuntu.sh               # everything except the CUDA toolkit
+./wsl/setup-ubuntu.sh --with-cuda   # also install the CUDA toolkit (nvcc)
+./wsl/setup-ubuntu.sh --skip-ai     # skip GPU containers and AI tools
+```
+
+Notes:
+
+- The GPU comes from the **Windows** NVIDIA driver. Never install an NVIDIA Linux driver inside WSL. Check with `nvidia-smi -L`.
+- GPU containers with Podman: `podman run --rm --device nvidia.com/gpu=all ubuntu nvidia-smi -L`
+- The CUDA toolkit is only needed to compile CUDA code. PyTorch wheels, Ollama and llama.cpp bring their own CUDA runtime.
+- WSL 2.9.3+ includes `wslc` (WSL containers), so there is nothing extra to install for it.
+- Ubuntu's own `python3` is left alone because system tools depend on it. Use `python3.15` or `uv venv --python 3.15`.
+- If Windows programs on the PATH get picked up instead of Linux ones, you can stop WSL adding the Windows PATH. This is not set by the script:
+
+  ```ini
+  # /etc/wsl.conf (then run: wsl --shutdown)
+  [interop]
+  appendWindowsPath = false
+  ```
+
+## Windows on Arm (Surface Laptop Ultra / NVIDIA RTX Spark)
+
+The same configuration runs on x64 and Arm64. WinGet picks the native Arm64 installer when one exists. These packages only have x64 installers and run under Prism emulation on Arm64:
+
+- **LINQPad 8** (LINQPad 9 has an Arm64-capable build)
+- **Azure CLI** and **Azure Developer CLI** (both have native Arm64 builds in the WSL setup)
+
+Kusto Explorer installs through ClickOnce rather than WinGet and hasn't been tested on Arm64.
+
+Visual Studio's WinGet installer is the x64 bootstrapper, but it installs native Arm64 Visual Studio.
+
+GPU and memory tips for RTX Spark machines:
+
+- The NVIDIA driver and **NVIDIA app** come from Windows Update or nvidia.com, not WinGet. Use the NVIDIA app to set how much of the unified memory is reserved for the GPU.
+- WSL gets half of the system memory by default. To load large models in WSL, raise it in `%UserProfile%\.wslconfig`, then run `wsl --shutdown`:
+
+  ```ini
+  [wsl2]
+  memory=96GB
+  ```
 
 ## Repository Structure
 
@@ -83,6 +143,8 @@ Restart-Computer
 ├── codebytes.dev.dsc.yml     # Declarative DSC config (packages, settings, scripts)
 ├── codebytes.omp.json        # Oh My Posh prompt theme
 ├── clone-repos.ps1           # Clone personal GitHub repos via gh CLI
+├── wsl/
+│   └── setup-ubuntu.sh       # WSL Ubuntu setup for dev and local AI (re-runnable)
 ├── .vsconfig                 # Visual Studio workload/component selection
 └── README.md
 ```
