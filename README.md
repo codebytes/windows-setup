@@ -44,7 +44,7 @@ The DSC configuration (`codebytes.dev.dsc.yml`) sets up everything in one pass:
 | **Daily Apps** | Google Chrome, PowerToys |
 | **Windows Settings** | Show file extensions, hide taskbar widgets |
 | **Security** | PUA protection, disable autoplay/autorun/delivery optimization |
-| **Personalization** | Dev Drive on D:, Oh My Posh theme, CascadiaCode + Meslo Nerd Fonts, PowerShell profile |
+| **Personalization** | Dev Drive on D:, Oh My Posh theme, Cascadia Code, Fira Code and Meslo Nerd Fonts, PowerShell profile |
 
 ## How It Works
 

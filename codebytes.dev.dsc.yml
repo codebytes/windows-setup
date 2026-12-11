@@ -639,14 +639,19 @@ properties:
       dependsOn:
         - ohmyposh
       directives:
-        description: Install Meslo Nerd Font via Oh My Posh
+        description: Install Meslo, Cascadia Code and Fira Code Nerd Fonts via Oh My Posh
         allowPrerelease: true
       settings:
         GetScript: |
           @{ Result = $false }
         TestScript: |
-          # Check if Meslo font is already installed
+          # Check if all three Nerd Fonts are already installed
+          Add-Type -AssemblyName System.Drawing
           $fonts = (New-Object System.Drawing.Text.InstalledFontCollection).Families.Name
-          return ($fonts -contains 'MesloLGM Nerd Font')
+          return (($fonts -contains 'MesloLGM Nerd Font') -and
+                  ($fonts -contains 'CaskaydiaCove Nerd Font') -and
+                  ($fonts -contains 'FiraCode Nerd Font'))
         SetScript: |
           & oh-my-posh font install meslo
+          & oh-my-posh font install CascadiaCode
+          & oh-my-posh font install FiraCode
