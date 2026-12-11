@@ -39,7 +39,7 @@ The DSC configuration (`codebytes.dev.dsc.yml`) sets up everything in one pass:
 | **Containers** | Podman, Podman Desktop |
 | **Terminal & Shell** | Windows Terminal, PowerShell 7, Oh My Posh |
 | **WSL** | WSL + Ubuntu 24.04 (then run [`wsl/setup-ubuntu.sh`](wsl/setup-ubuntu.sh) inside it) |
-| **AI Tooling** | GitHub Copilot app, Claude, ChatGPT, Gemini apps; Claude Code, Codex, Gemini and Copilot CLIs |
+| **AI Tooling** | GitHub Copilot app, Claude, ChatGPT, Gemini apps; Claude Code, Codex, Gemini, Copilot and Hugging Face CLIs |
 | **AI / Local Models** | Foundry Local, Ollama, LM Studio, llama.cpp |
 | **Dev Tools** | UniGetUI, LINQPad 8, Azure CLI, Azure Developer CLI, Aspire CLI, Bicep, kubectl, Helm, k9s, Terraform, jq, yq, Kusto Explorer |
 | **Daily Apps** | Google Chrome, Mozilla Firefox, PowerToys |
@@ -91,21 +91,21 @@ wsl -d Ubuntu-24.04 -- bash -c "curl -fsSL https://raw.githubusercontent.com/cod
 | **Runtimes & SDKs** | .NET 10 and 11 (in `~/.dotnet`), Node.js LTS (fnm), uv, Python 3.15 (via uv), Go, Rust (rustup) |
 | **Cloud & Kubernetes** | Azure CLI, Azure Developer CLI, Aspire CLI, Bicep, kubectl, Helm, k9s, Terraform, yq |
 | **Containers** | Podman, plus NVIDIA Container Toolkit and a CDI spec when a GPU is visible |
-| **AI** | Claude Code, Codex, Gemini and Copilot CLIs, Hugging Face CLI; CUDA toolkit with `--with-cuda` |
+| **AI** | Claude Code, Codex, Gemini and Copilot CLIs, Hugging Face CLI, CUDA toolkit (when a GPU is visible) |
 | **Shell** | Oh My Posh with the same `codebytes.omp.json` theme |
 
 ```bash
 # From a clone, inside Ubuntu
-./wsl/setup-ubuntu.sh               # everything except the CUDA toolkit
-./wsl/setup-ubuntu.sh --with-cuda   # also install the CUDA toolkit (nvcc)
-./wsl/setup-ubuntu.sh --skip-ai     # skip GPU containers and AI tools
+./wsl/setup-ubuntu.sh               # everything (CUDA toolkit only if a GPU is visible)
+./wsl/setup-ubuntu.sh --skip-cuda   # skip the CUDA toolkit
+./wsl/setup-ubuntu.sh --skip-ai     # skip GPU containers, CUDA and AI tools
 ```
 
 Notes:
 
 - The GPU comes from the **Windows** NVIDIA driver. Never install an NVIDIA Linux driver inside WSL. Check with `nvidia-smi -L`.
 - GPU containers with Podman: `podman run --rm --device nvidia.com/gpu=all ubuntu nvidia-smi -L`
-- The CUDA toolkit is only needed to compile CUDA code. PyTorch wheels, Ollama and llama.cpp bring their own CUDA runtime.
+- The CUDA toolkit is installed by default when a GPU is visible (skip it with `--skip-cuda`). On Arm64 it comes from NVIDIA's Ubuntu SBSA repo, since NVIDIA has no WSL-specific Arm64 repo yet. It's only needed to compile CUDA code; PyTorch wheels, Ollama and llama.cpp bring their own CUDA runtime.
 - WSL 2.9.3+ includes `wslc` (WSL containers), so there is nothing extra to install for it.
 - Ubuntu's own `python3` is left alone because system tools depend on it. Use `python3.15` or `uv venv --python 3.15`.
 - If Windows programs on the PATH get picked up instead of Linux ones, you can stop WSL adding the Windows PATH. This is not set by the script:

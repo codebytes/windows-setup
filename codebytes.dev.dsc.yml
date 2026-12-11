@@ -433,7 +433,7 @@ properties:
 
 # ─────────────────────────────────────────────
 # AI Tooling (assistant apps and coding agent CLIs)
-# All have native Arm64 builds on WinGet except Gemini CLI, which installs via npm.
+# All have native Arm64 builds on WinGet except Gemini CLI (npm) and the Hugging Face CLI (uv).
 # ─────────────────────────────────────────────
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       id: githubcopilotapp
@@ -518,6 +518,27 @@ properties:
           if (-not (Test-Path $npm)) { $npm = 'npm' }
           & $npm install -g @google/gemini-cli
           if ($LASTEXITCODE -ne 0) { throw "npm install of Gemini CLI failed ($LASTEXITCODE)" }
+
+    # Hugging Face CLI (hf) is not on WinGet; install it as a uv tool.
+    - resource: PSDscResources/Script
+      id: huggingfacecli
+      dependsOn:
+        - uv
+      directives:
+        description: Install Hugging Face CLI via uv
+        allowPrerelease: true
+      settings:
+        GetScript: |
+          @{ Result = Test-Path "$env:USERPROFILE\.local\bin\hf.exe" }
+        TestScript: |
+          Test-Path "$env:USERPROFILE\.local\bin\hf.exe"
+        SetScript: |
+          $uv = Get-Command uv -ErrorAction SilentlyContinue
+          $uvPath = if ($uv) { $uv.Source } else { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\uv.exe' }
+          & $uvPath tool install 'huggingface_hub[cli]'
+          if ($LASTEXITCODE -ne 0) { throw "uv tool install of Hugging Face CLI failed ($LASTEXITCODE)" }
+          # Put ~/.local/bin on the user PATH
+          & $uvPath tool update-shell
 
 # ─────────────────────────────────────────────
 # AI / Local Models

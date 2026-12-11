@@ -7,9 +7,9 @@
 # Safe to re-run: every step checks whether it is already done.
 #
 # Usage (inside Ubuntu):
-#   ./wsl/setup-ubuntu.sh               # everything except the CUDA toolkit
-#   ./wsl/setup-ubuntu.sh --with-cuda   # also install the CUDA toolkit (nvcc)
-#   ./wsl/setup-ubuntu.sh --skip-ai     # skip GPU containers and AI tools
+#   ./wsl/setup-ubuntu.sh               # everything (CUDA toolkit only if a GPU is visible)
+#   ./wsl/setup-ubuntu.sh --skip-cuda   # skip the CUDA toolkit
+#   ./wsl/setup-ubuntu.sh --skip-ai     # skip GPU containers, CUDA and AI tools
 #
 # From Windows:
 #   wsl -d Ubuntu-24.04 -- bash -c "curl -fsSL https://raw.githubusercontent.com/codebytes/windows-setup/main/wsl/setup-ubuntu.sh | bash"
@@ -25,12 +25,13 @@ set -euo pipefail
 REPO_RAW="https://raw.githubusercontent.com/codebytes/windows-setup/main"
 DOTNET_CHANNELS=("10.0" "11.0")
 PYTHON_VERSION="3.15"
-WITH_CUDA=false
+SKIP_CUDA=false
 SKIP_AI=false
 
 for arg in "$@"; do
   case "$arg" in
-    --with-cuda) WITH_CUDA=true ;;
+    --skip-cuda) SKIP_CUDA=true ;;
+    --with-cuda) ;;  # old flag; CUDA is now installed by default
     --skip-ai)   SKIP_AI=true ;;
     -h|--help)   sed -n '2,24p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
@@ -335,7 +336,11 @@ if [ "$SKIP_AI" = false ]; then
     ok "CDI spec written. Test: podman run --rm --device nvidia.com/gpu=all ubuntu nvidia-smi -L"
   fi
 
-  if [ "$WITH_CUDA" = true ]; then
+  if [ "$SKIP_CUDA" = true ]; then
+    skip "CUDA toolkit (--skip-cuda)"
+  elif [ "$GPU_OK" != true ]; then
+    skip "CUDA toolkit (no NVIDIA GPU visible)"
+  else
     step "Installing CUDA toolkit (no driver)"
     if [ -x /usr/local/cuda/bin/nvcc ]; then
       skip "$(/usr/local/cuda/bin/nvcc --version | tail -1)"
@@ -347,12 +352,17 @@ if [ "$SKIP_AI" = false ]; then
         aarch64) cuda_repo="ubuntu${VERSION_ID//./}/sbsa" ;;
         *) echo "Unsupported architecture for CUDA: $ARCH" >&2; exit 1 ;;
       esac
+      # A CUDA failure shouldn't stop the rest of the setup
       keyring="$(mktemp --suffix=.deb)"
-      curl -fsSL "https://developer.download.nvidia.com/compute/cuda/repos/${cuda_repo}/cuda-keyring_1.1-1_all.deb" -o "$keyring"
-      sudo dpkg -i "$keyring"
+      if curl -fsSL "https://developer.download.nvidia.com/compute/cuda/repos/${cuda_repo}/cuda-keyring_1.1-1_all.deb" -o "$keyring" \
+        && sudo dpkg -i "$keyring" \
+        && sudo apt-get update \
+        && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y cuda-toolkit-13; then
+        ok "CUDA toolkit installed in /usr/local/cuda"
+      else
+        warn "CUDA toolkit install failed. Re-run later, or use --skip-cuda."
+      fi
       rm -f "$keyring"
-      sudo apt-get update
-      apt_install cuda-toolkit-13
     fi
   fi
 
@@ -437,11 +447,13 @@ show helm version --short
 show terraform version
 show yq --version
 show bicep --version
+show hf version
 show claude --version
 show codex --version
 show gemini --version
 show copilot --version
 [ -x "$HOME/.aspire/bin/aspire" ] && printf '  %-12s %s\n' aspire "$("$HOME/.aspire/bin/aspire" --version 2>/dev/null | head -1)"
+[ -x /usr/local/cuda/bin/nvcc ] && printf '  %-12s %s\n' nvcc "$(/usr/local/cuda/bin/nvcc --version | tail -1)"
 if [ "$GPU_OK" = true ]; then
   printf '  %-12s %s\n' gpu "$(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader | head -1)"
 fi
