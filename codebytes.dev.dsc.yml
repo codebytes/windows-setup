@@ -88,17 +88,6 @@ properties:
         id: GitHub.GitHubDesktop
         source: winget
 
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: githubcopilot
-      dependsOn:
-        - githubcli
-      directives:
-        description: Install GitHub Copilot CLI
-        allowPrerelease: true
-      settings:
-        id: GitHub.copilot
-        source: winget
-
 # ─────────────────────────────────────────────
 # Editors
 # ─────────────────────────────────────────────
@@ -441,6 +430,94 @@ properties:
           Test-Path "$env:LOCALAPPDATA\Microsoft\Windows\Start Menu\Programs\Kusto Explorer"
         SetScript: |
           Start-Process 'rundll32.exe' -ArgumentList 'dfshim.dll,ShOpenVerbApplication https://aka.ms/kustoexplorer' -Wait
+
+# ─────────────────────────────────────────────
+# AI Tooling (assistant apps and coding agent CLIs)
+# All have native Arm64 builds on WinGet except Gemini CLI, which installs via npm.
+# ─────────────────────────────────────────────
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: githubcopilotapp
+      directives:
+        description: Install GitHub Copilot app
+        allowPrerelease: true
+      settings:
+        id: GitHub.CopilotApp
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: claude
+      directives:
+        description: Install Claude desktop app
+        allowPrerelease: true
+      settings:
+        id: Anthropic.Claude
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: chatgpt
+      directives:
+        description: Install ChatGPT desktop app
+        allowPrerelease: true
+      settings:
+        id: OpenAI.ChatGPT
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: gemini
+      directives:
+        description: Install Gemini desktop app
+        allowPrerelease: true
+      settings:
+        id: Google.GeminiDesktop
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: githubcopilot
+      dependsOn:
+        - githubcli
+      directives:
+        description: Install GitHub Copilot CLI
+        allowPrerelease: true
+      settings:
+        id: GitHub.copilot
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: claudecode
+      directives:
+        description: Install Claude Code CLI
+        allowPrerelease: true
+      settings:
+        id: Anthropic.ClaudeCode
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: codex
+      directives:
+        description: Install OpenAI Codex CLI
+        allowPrerelease: true
+      settings:
+        id: OpenAI.Codex
+        source: winget
+
+    # Gemini CLI is not on WinGet; install the official npm package.
+    - resource: PSDscResources/Script
+      id: geminicli
+      dependsOn:
+        - nodejs
+      directives:
+        description: Install Gemini CLI via npm
+        allowPrerelease: true
+      settings:
+        GetScript: |
+          @{ Result = Test-Path "$env:APPDATA\npm\gemini.cmd" }
+        TestScript: |
+          Test-Path "$env:APPDATA\npm\gemini.cmd"
+        SetScript: |
+          $npm = Join-Path $env:ProgramFiles 'nodejs\npm.cmd'
+          if (-not (Test-Path $npm)) { $npm = 'npm' }
+          & $npm install -g @google/gemini-cli
+          if ($LASTEXITCODE -ne 0) { throw "npm install of Gemini CLI failed ($LASTEXITCODE)" }
 
 # ─────────────────────────────────────────────
 # AI / Local Models

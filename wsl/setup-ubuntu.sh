@@ -356,6 +356,21 @@ if [ "$SKIP_AI" = false ]; then
     fi
   fi
 
+  step "Installing AI coding CLIs (Claude Code, Codex, Gemini, Copilot)"
+  if has claude; then
+    skip "Claude Code already installed (it updates itself)"
+  else
+    curl -fsSL https://claude.ai/install.sh | bash
+  fi
+  # npm globals live under the active fnm Node version
+  for pkg in @openai/codex @google/gemini-cli @github/copilot; do
+    if npm ls -g --depth=0 "$pkg" >/dev/null 2>&1; then
+      npm update -g "$pkg"
+    else
+      npm install -g "$pkg"
+    fi
+  done
+
   step "Installing AI command-line tools"
   if has hf; then
     skip "Hugging Face CLI already installed"
@@ -422,6 +437,10 @@ show helm version --short
 show terraform version
 show yq --version
 show bicep --version
+show claude --version
+show codex --version
+show gemini --version
+show copilot --version
 [ -x "$HOME/.aspire/bin/aspire" ] && printf '  %-12s %s\n' aspire "$("$HOME/.aspire/bin/aspire" --version 2>/dev/null | head -1)"
 if [ "$GPU_OK" = true ]; then
   printf '  %-12s %s\n' gpu "$(nvidia-smi --query-gpu=name,driver_version --format=csv,noheader | head -1)"

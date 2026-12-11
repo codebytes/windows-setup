@@ -33,12 +33,13 @@ The DSC configuration (`codebytes.dev.dsc.yml`) sets up everything in one pass:
 
 | Category | What's included |
 |---|---|
-| **Git & GitHub** | Git, GitHub CLI, GitHub Desktop, GitHub Copilot CLI |
+| **Git & GitHub** | Git, GitHub CLI, GitHub Desktop |
 | **Editors** | VS Code, Visual Studio Enterprise (with [.vsconfig](.vsconfig) workloads, including the C++ build tools Rust needs) |
 | **Runtimes & SDKs** | .NET 8, .NET 9, .NET 10, .NET 11, Python 3.15, uv, Node.js, Go, Rust (rustup) |
 | **Containers** | Podman, Podman Desktop |
 | **Terminal & Shell** | Windows Terminal, PowerShell 7, Oh My Posh |
 | **WSL** | WSL + Ubuntu 24.04 (then run [`wsl/setup-ubuntu.sh`](wsl/setup-ubuntu.sh) inside it) |
+| **AI Tooling** | GitHub Copilot app, Claude, ChatGPT, Gemini apps; Claude Code, Codex, Gemini and Copilot CLIs |
 | **AI / Local Models** | Foundry Local, Ollama, LM Studio, llama.cpp |
 | **Dev Tools** | UniGetUI, LINQPad 8, Azure CLI, Azure Developer CLI, Aspire CLI, Bicep, kubectl, Helm, k9s, Terraform, jq, yq, Kusto Explorer |
 | **Daily Apps** | Google Chrome, Mozilla Firefox, PowerToys |
@@ -90,7 +91,7 @@ wsl -d Ubuntu-24.04 -- bash -c "curl -fsSL https://raw.githubusercontent.com/cod
 | **Runtimes & SDKs** | .NET 10 and 11 (in `~/.dotnet`), Node.js LTS (fnm), uv, Python 3.15 (via uv), Go, Rust (rustup) |
 | **Cloud & Kubernetes** | Azure CLI, Azure Developer CLI, Aspire CLI, Bicep, kubectl, Helm, k9s, Terraform, yq |
 | **Containers** | Podman, plus NVIDIA Container Toolkit and a CDI spec when a GPU is visible |
-| **AI** | Hugging Face CLI; CUDA toolkit with `--with-cuda` |
+| **AI** | Claude Code, Codex, Gemini and Copilot CLIs, Hugging Face CLI; CUDA toolkit with `--with-cuda` |
 | **Shell** | Oh My Posh with the same `codebytes.omp.json` theme |
 
 ```bash
