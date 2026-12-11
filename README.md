@@ -39,11 +39,11 @@ The DSC configuration (`codebytes.dev.dsc.yml`) sets up everything in one pass:
 | **Containers** | Podman, Podman Desktop |
 | **Terminal & Shell** | Windows Terminal, PowerShell 7, Oh My Posh |
 | **WSL** | WSL + Ubuntu 24.04 (then run [`wsl/setup-ubuntu.sh`](wsl/setup-ubuntu.sh) inside it) |
-| **AI Tooling** | GitHub Copilot app, Claude, ChatGPT, Gemini apps; Claude Code, Codex, Gemini, Copilot and Hugging Face CLIs |
+| **AI Tooling** | GitHub Copilot app, Claude, ChatGPT, Gemini apps; Claude Code, Codex, Gemini, Copilot and Hugging Face CLIs; WinApp CLI, Intelligent Terminal (experimental), AI Dev Gallery, Foundry Toolkit for VS Code |
 | **AI / Local Models** | Foundry Local, Ollama, LM Studio, llama.cpp |
 | **Dev Tools** | UniGetUI, LINQPad 8, Azure CLI, Azure Developer CLI, Aspire CLI, Bicep, kubectl, Helm, k9s, Terraform, jq, yq, Kusto Explorer |
 | **Daily Apps** | Google Chrome, Mozilla Firefox, PowerToys |
-| **Windows Settings** | Show file extensions, hide taskbar widgets |
+| **Windows Settings** | Developer Mode, show file extensions, hide taskbar widgets |
 | **Security** | PUA protection, disable autoplay/autorun/delivery optimization |
 | **Personalization** | Dev Drive on D:, Oh My Posh theme, Fira Code (Windows Terminal default), Cascadia Code and Meslo Nerd Fonts, PowerShell profile |
 
@@ -124,6 +124,12 @@ The same configuration runs on x64 and Arm64. WinGet picks the native Arm64 inst
 - **Azure CLI**, **Azure Developer CLI** and **Terraform** (all native Arm64 in the WSL setup)
 
 Kusto Explorer installs through ClickOnce rather than WinGet and hasn't been tested on Arm64.
+
+A few tools have no package in the WinGet community source, so the config installs them another way:
+
+- **AI Dev Gallery** comes from the Microsoft Store (`source: msstore`, ID `9N9PN1MM3BD5`), so the Store must be available and signed in.
+- **Foundry Toolkit for VS Code** (formerly AI Toolkit) is a VS Code extension, installed with `code --install-extension ms-windows-ai-studio.windows-ai-studio`.
+- **Gemini CLI** installs from npm, and the **Hugging Face CLI** installs as a uv tool.
 
 Visual Studio's WinGet installer is the x64 bootstrapper, but it installs native Arm64 Visual Studio.
 

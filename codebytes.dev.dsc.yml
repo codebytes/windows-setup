@@ -540,6 +540,63 @@ properties:
           # Put ~/.local/bin on the user PATH
           & $uvPath tool update-shell
 
+    # Windows AI developer tools
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: winappcli
+      directives:
+        description: Install WinApp CLI (Windows app development CLI)
+        allowPrerelease: true
+      settings:
+        id: Microsoft.WinAppCli
+        source: winget
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: intelligentterminal
+      # Experimental Microsoft project; native Arm64 build on WinGet.
+      directives:
+        description: Install Intelligent Terminal
+        allowPrerelease: true
+      settings:
+        id: Microsoft.IntelligentTerminal
+        source: winget
+
+    # AI Dev Gallery is only published to the Microsoft Store (no winget-source package).
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: aidevgallery
+      directives:
+        description: Install AI Dev Gallery from the Microsoft Store
+        allowPrerelease: true
+      settings:
+        id: 9N9PN1MM3BD5
+        source: msstore
+
+    # Foundry Toolkit for VS Code (formerly AI Toolkit) ships as a VS Code extension, not a WinGet package.
+    - resource: PSDscResources/Script
+      id: foundrytoolkit
+      dependsOn:
+        - vscode
+      directives:
+        description: Install Foundry Toolkit VS Code extension
+        allowPrerelease: true
+      settings:
+        GetScript: |
+          @{ Result = $true }
+        TestScript: |
+          $code = @(
+            "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd",
+            "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $code) { return $false }
+          return [bool](& $code --list-extensions | Where-Object { $_ -eq 'ms-windows-ai-studio.windows-ai-studio' })
+        SetScript: |
+          $code = @(
+            "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd",
+            "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $code) { throw "VS Code (code.cmd) not found" }
+          & $code --install-extension ms-windows-ai-studio.windows-ai-studio --force
+          if ($LASTEXITCODE -ne 0) { throw "Installing Foundry Toolkit extension failed ($LASTEXITCODE)" }
+
 # ─────────────────────────────────────────────
 # AI / Local Models
 # Native Arm64 builds exist for all of these. On NVIDIA GPUs the
@@ -627,6 +684,21 @@ properties:
         allowPrerelease: true
       settings:
         WidgetsButton: Hide
+
+    - resource: PSDscResources/Script
+      id: developermode
+      directives:
+        description: Enable Developer Mode
+        allowPrerelease: true
+      settings:
+        GetScript: |
+          @{ Result = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -Name AllowDevelopmentWithoutDevLicense -ErrorAction SilentlyContinue).AllowDevelopmentWithoutDevLicense }
+        TestScript: |
+          (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -Name AllowDevelopmentWithoutDevLicense -ErrorAction SilentlyContinue).AllowDevelopmentWithoutDevLicense -eq 1
+        SetScript: |
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+          if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+          Set-ItemProperty -Path $key -Name AllowDevelopmentWithoutDevLicense -Value 1 -Type DWord
 
 # ─────────────────────────────────────────────
 # Bloatware Removal
